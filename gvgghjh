@@ -1,0 +1,390 @@
+-- ====================================
+-- BRAIN ROT AUTO-TELEPORT CHEAT
+-- Авто-телепорт на базу при краже
+-- ====================================
+
+print("🧠 ЗАГРУЗКА BRAIN ROT ЧИТА...")
+
+-- Сервисы
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Настройки
+local AUTO_TELEPORT = true
+local TELEPORT_DELAY = 0.5  -- Задержка перед телепортом (секунды)
+
+-- Интерфейс
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BrainRotCheatGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game.CoreGui
+
+-- Главная кнопка
+local MainButton = Instance.new("TextButton")
+MainButton.Text = "🧠 Brain Rot"
+MainButton.Size = UDim2.new(0, 140, 0, 45)
+MainButton.Position = UDim2.new(1, -150, 0, 50)
+MainButton.BackgroundColor3 = Color3.fromRGB(100, 0, 200)
+MainButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MainButton.Font = Enum.Font.SourceSansBold
+MainButton.TextSize = 15
+MainButton.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 10)
+Corner.Parent = MainButton
+
+-- Меню
+local Menu = Instance.new("Frame")
+Menu.Size = UDim2.new(0, 200, 0, 130)
+Menu.Position = UDim2.new(0.5, -100, 0.5, -65)
+Menu.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Menu.Visible = false
+Menu.Parent = ScreenGui
+
+local MenuCorner = Instance.new("UICorner")
+MenuCorner.CornerRadius = UDim.new(0, 10)
+MenuCorner.Parent = Menu
+
+-- Заголовок
+local Title = Instance.new("TextLabel")
+Title.Text = "BRAIN ROT CHEAT"
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(80, 0, 160)
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.Parent = Menu
+
+-- Кнопка авто-телепорта
+local TeleportButton = Instance.new("TextButton")
+TeleportButton.Text = "🚀 Auto-Teleport"
+TeleportButton.Size = UDim2.new(0.9, 0, 0, 40)
+TeleportButton.Position = UDim2.new(0.05, 0, 0, 35)
+TeleportButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+TeleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TeleportButton.Font = Enum.Font.SourceSansBold
+TeleportButton.TextSize = 14
+TeleportButton.Parent = Menu
+
+-- Кнопка ручной телепортации
+local ManualButton = Instance.new("TextButton")
+ManualButton.Text = "📍 Teleport Now"
+ManualButton.Size = UDim2.new(0.9, 0, 0, 40)
+ManualButton.Position = UDim2.new(0.05, 0, 0, 85)
+ManualButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+ManualButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ManualButton.Font = Enum.Font.SourceSansBold
+ManualButton.TextSize = 14
+ManualButton.Parent = Menu
+
+-- Статус
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Text = "Status: READY"
+StatusLabel.Size = UDim2.new(1, -20, 0, 25)
+StatusLabel.Position = UDim2.new(0, 10, 0, 130)
+StatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Font = Enum.Font.SourceSans
+StatusLabel.TextSize = 13
+StatusLabel.Parent = ScreenGui
+
+print("✅ Интерфейс создан")
+
+-- ====================================
+-- ПОИСК ОБЪЕКТОВ В ИГРЕ
+-- ====================================
+
+-- Ищем Brain Rot (или аналогичные предметы)
+local function FindBrainRot()
+    local brainRot = nil
+    
+    -- Проверяем разные возможные названия
+    local possibleNames = {
+        "Brain Rot", "BrainRot", "Brain", "Rot", 
+        "Brain_Case", "BrainCase", "Brain Container"
+    }
+    
+    for _, name in pairs(possibleNames) do
+        brainRot = Workspace:FindFirstChild(name) or Workspace:WaitForChild(name, 1)
+        if brainRot then
+            print("Найден Brain Rot:", name)
+            return brainRot
+        end
+    end
+    
+    -- Ищем в потомках
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") or obj:IsA("MeshPart") then
+            for _, name in pairs(possibleNames) do
+                if obj.Name:lower():find(name:lower()) then
+                    print("Найден Brain Rot в потомках:", obj.Name)
+                    return obj
+                end
+            end
+        end
+    end
+    
+    return nil
+end
+
+-- Ищем базу игрока
+local function FindPlayerBase()
+    -- Пытаемся найти базу игрока
+    local baseNames = {
+        "Your Base", "YourBase", "Player Base", "Home Base",
+        "Base", "Spawn", "Team Base", "Safe Zone"
+    }
+    
+    for _, name in pairs(baseNames) do
+        local base = Workspace:FindFirstChild(name) or Workspace:WaitForChild(name, 1)
+        if base then
+            print("Найдена база:", name)
+            return base
+        end
+    end
+    
+    -- Ищем по тегам или цветам
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            -- Проверяем цвет (часто базы имеют особый цвет)
+            if obj.BrickColor == BrickColor.new("Bright blue") or 
+               obj.BrickColor == BrickColor.new("Bright green") then
+                print("Найдена база по цвету:", obj.Name)
+                return obj
+            end
+        end
+    end
+    
+    -- Если не нашли, создаем точку рядом со спавном
+    print("База не найдена, создаем точку возле спавна...")
+    local spawn = Workspace:FindFirstChild("SpawnLocation") or LocalPlayer.Character
+    if spawn then
+        return spawn
+    end
+    
+    return nil
+end
+
+-- Ищем маркер кражи
+local function FindStealMarker()
+    local markers = {
+        "Steal", "StealPoint", "Steal Area", "StealZone",
+        "Rob", "Robbery", "Take", "Grab"
+    }
+    
+    for _, name in pairs(markers) do
+        local marker = Workspace:FindFirstChild(name) or Workspace:WaitForChild(name, 1)
+        if marker then
+            print("Найден маркер кражи:", name)
+            return marker
+        end
+    end
+    
+    return nil
+end
+
+-- ====================================
+-- ТЕЛЕПОРТАЦИЯ
+-- ====================================
+
+local function TeleportToBase()
+    if not LocalPlayer.Character then
+        StatusLabel.Text = "Status: NO CHARACTER"
+        return false
+    end
+    
+    local humanoidRootPart = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not humanoidRootPart then
+        StatusLabel.Text = "Status: NO ROOTPART"
+        return false
+    end
+    
+    local base = FindPlayerBase()
+    if not base then
+        StatusLabel.Text = "Status: BASE NOT FOUND"
+        return false
+    end
+    
+    -- Телепортируем на базу
+    local targetPosition
+    if base:IsA("BasePart") then
+        targetPosition = base.Position + Vector3.new(0, 5, 0)
+    elseif base:IsA("Model") then
+        local primaryPart = base.PrimaryPart or base:FindFirstChild("HumanoidRootPart")
+        if primaryPart then
+            targetPosition = primaryPart.Position + Vector3.new(0, 5, 0)
+        else
+            targetPosition = base:GetBoundingBox().Position + Vector3.new(0, 5, 0)
+        end
+    else
+        targetPosition = base.Position + Vector3.new(0, 5, 0)
+    end
+    
+    -- Телепортация
+    humanoidRootPart.CFrame = CFrame.new(targetPosition)
+    StatusLabel.Text = "Status: TELEPORTED TO BASE"
+    print("✅ Телепортирован на базу!")
+    
+    return true
+end
+
+-- ====================================
+-- ОСНОВНАЯ ЛОГИКА
+-- ====================================
+
+-- Авто-телепорт при краже
+local function StartAutoTeleport()
+    StatusLabel.Text = "Status: AUTO-TELEPORT ACTIVE"
+    print("🚀 Авто-телепорт активирован")
+    
+    local lastTeleportTime = 0
+    local teleportCooldown = 5  -- Кулдаун 5 секунд
+    
+    RunService.Heartbeat:Connect(function()
+        if not AUTO_TELEPORT then return end
+        if not LocalPlayer.Character then return end
+        
+        -- Проверяем держим ли Brain Rot
+        local carryingBrainRot = false
+        local brainRot = FindBrainRot()
+        
+        if brainRot then
+            -- Проверяем расстояние до Brain Rot
+            local humanoidRootPart = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if humanoidRootPart and brainRot:IsA("BasePart") then
+                local distance = (humanoidRootPart.Position - brainRot.Position).Magnitude
+                if distance < 10 then  -- Если близко к Brain Rot
+                    carryingBrainRot = true
+                end
+            end
+        end
+        
+        -- Проверяем находимся ли на точке кражи
+        local atStealPoint = false
+        local stealMarker = FindStealMarker()
+        
+        if stealMarker then
+            local humanoidRootPart = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if humanoidRootPart and stealMarker:IsA("BasePart") then
+                local distance = (humanoidRootPart.Position - stealMarker.Position).Magnitude
+                if distance < 10 then  -- Если на точке кражи
+                    atStealPoint = true
+                end
+            end
+        end
+        
+        -- Если держим Brain Rot ИЛИ на точке кражи - телепортируем
+        if (carryingBrainRot or atStealPoint) and tick() - lastTeleportTime > teleportCooldown then
+            StatusLabel.Text = "Status: STEALING - TELEPORTING..."
+            print("🧠 Обнаружена кража! Телепортируем...")
+            
+            wait(TELEPORT_DELAY)  -- Небольшая задержка
+            TeleportToBase()
+            
+            lastTeleportTime = tick()
+        end
+    end)
+end
+
+-- ====================================
+-- УПРАВЛЕНИЕ КНОПКАМИ
+-- ====================================
+
+MainButton.MouseButton1Click:Connect(function()
+    Menu.Visible = not Menu.Visible
+    print("Меню: " .. (Menu.Visible and "ОТКРЫТО" or "ЗАКРЫТО"))
+end)
+
+TeleportButton.MouseButton1Click:Connect(function()
+    AUTO_TELEPORT = not AUTO_TELEPORT
+    
+    if AUTO_TELEPORT then
+        TeleportButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        TeleportButton.Text = "✅ Auto-Teleport ON"
+        StartAutoTeleport()
+    else
+        TeleportButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        TeleportButton.Text = "🚀 Auto-Teleport"
+        StatusLabel.Text = "Status: AUTO-TELEPORT OFF"
+        print("Авто-телепорт выключен")
+    end
+end)
+
+ManualButton.MouseButton1Click:Connect(function()
+    StatusLabel.Text = "Status: MANUAL TELEPORT..."
+    print("Ручная телепортация...")
+    TeleportToBase()
+end)
+
+-- ====================================
+-- ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ
+-- ====================================
+
+-- Информация об игре
+local function ScanGame()
+    print("\n" .. string.rep("=", 50))
+    print("🧠 SCANNING BRAIN ROT GAME...")
+    print(string.rep("=", 50))
+    
+    -- Ищем важные объекты
+    local brainRot = FindBrainRot()
+    local base = FindPlayerBase()
+    local stealMarker = FindStealMarker()
+    
+    if brainRot then
+        print("✅ Brain Rot найден:", brainRot.Name)
+    else
+        print("❌ Brain Rot не найден")
+    end
+    
+    if base then
+        print("✅ База найдена:", base.Name)
+    else
+        print("❌ База не найдена")
+    end
+    
+    if stealMarker then
+        print("✅ Маркер кражи найден:", stealMarker.Name)
+    else
+        print("❌ Маркер кражи не найден")
+    end
+    
+    print(string.rep("=", 50))
+end
+
+-- Авто-скан при запуске
+wait(2)
+ScanGame()
+
+-- ====================================
+-- ЗАПУСК СИСТЕМЫ
+-- ====================================
+
+print("\n" .. string.rep("=", 50))
+print("🧠 BRAIN ROT CHEAT LOADED!")
+print(string.rep("=", 50))
+print("📍 Ищите ФИОЛЕТОВУЮ кнопку: '🧠 Brain Rot'")
+print("📍 Расположение: справа вверху")
+print("\n🎯 ФУНКЦИИ:")
+print("   1. 🚀 Auto-Teleport - Автоматическая телепортация")
+print("   2. 📍 Teleport Now - Ручная телепортация")
+print("\n📝 КАК РАБОТАЕТ:")
+print("   • Когда вы КРАДЕТЕ Brain Rot")
+print("   • Или находитесь на ТОЧКЕ КРАЖИ")
+print("   • Вас автоматически телепортирует НА БАЗУ")
+print("   • База ищется автоматически")
+print(string.rep("=", 50))
+
+-- Уведомление
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "Brain Rot Cheat Loaded!",
+    Text = "Авто-телепорт при краже",
+    Duration = 5,
+    Icon = "rbxassetid://3944683735"
+})
+
+StatusLabel.Text = "Status: READY - Click 🧠 Brain Rot"
+print("\n✅ Система готова! Нажмите фиолетовую кнопку.")
